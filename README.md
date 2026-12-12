@@ -4,6 +4,12 @@
 
 agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
 
+## 效果预览
+
+![布偶猫追逐毛线团，西高地追逐绳结，对话结束后趴回窗口上沿](docs/preview.gif)
+
+动图使用模拟额度加速演示。宠物在对话开始时起身，随额度消耗向前追逐，对话结束后趴下。
+
 ## Build and run
 
 Use macOS 13 or newer with the Xcode command line tools. For live data, install Codex and sign in. The UI currently uses Chinese.
