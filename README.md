@@ -2,7 +2,7 @@
 
 [简体中文](README_CN.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
-An independent macOS menu bar companion for Codex. A Ragdoll or Westie follows activity along the conversation window. The distance reflects quota usage. The rail shows five-hour and weekly limits when available.
+agent额度组件。当前支持 Codex，Antigravity 仅预留目录。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
 
 ## Build and run
 
@@ -13,7 +13,7 @@ Use macOS 13 or newer with the Xcode command line tools. For live data, install 
 open "build/General Usage Visualizer.app"
 ```
 
-For an offline animation demo, launch the executable with `--demo`. Run `./test.sh` with Swift and Node.js installed. The build uses local ad hoc signing. Quit any older copy before testing to avoid overlapping panels.
+For an offline animation demo, launch the executable with `--demo`. Run `./test.sh` with Swift and Node.js installed. The build uses local ad hoc signing.
 
 ## First launch
 
