@@ -2,7 +2,7 @@
 
 [简体中文](README_CN.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
-agent额度组件。当前支持 Codex，Antigravity 仅预留目录。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
+agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
 
 ## Build and run
 
