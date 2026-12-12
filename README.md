@@ -2,7 +2,7 @@
 
 [简体中文](README_CN.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
-An independent macOS menu bar companion for Codex. A Ragdoll or Westie follows activity along the conversation window. The distance reflects quota usage. The rail shows five-hour and weekly limits when available. Antigravity is planned.
+An independent macOS menu bar companion for Codex. A Ragdoll or Westie follows activity along the conversation window. The distance reflects quota usage. The rail shows five-hour and weekly limits when available.
 
 ## Build and run
 
