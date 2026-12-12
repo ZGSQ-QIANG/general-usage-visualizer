@@ -74,6 +74,7 @@ vm.runInNewContext(['core/animation/motion.js',root+'overlay.js','core/settings/
       assert(!pet.hidden);
       assert(parseFloat(pet.style.left)>=edge+12-0.001);
       assert.equal(ledge,48);
+      assert.equal(Number($('guide').attrs.x1), Math.min(edge+114,408));
       assert.equal(document.body.dataset.quotaRow,'title');
     }
   }

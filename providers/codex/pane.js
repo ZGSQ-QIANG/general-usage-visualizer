@@ -33,17 +33,33 @@
   // Only persistent window chrome can reserve title space. Scrolled messages
   // (including image actions) can be visible underneath the translucent header.
   let titleRight=box.left, rightStart=box.right;
+  const arrows=[];
   const bars='header,[role="banner"],[data-testid="thread-header"],[data-testid="titlebar"],.app-region-drag';
   for(const el of document.querySelectorAll('button,[role="button"],[role="tab"],[role="heading"],h1,[data-radix-trigger],[aria-haspopup="menu"]')) {
     if(el.closest('article,figure,dialog,[role="dialog"],[role="article"],[data-message-id],[data-turn-id],[data-message-author-role],[data-testid^="conversation-turn"]')) continue;
     const bar=el.closest(bars);
-    if(!bar) continue;
+    if(!bar) {
+      // A sibling menu trigger can be outside the draggable title container.
+      if(el.matches?.('[aria-haspopup="menu"],[data-radix-trigger],button:has(svg),[role="button"]:has(svg)')) {
+        const b=rect(el);
+        if(b.width>0 && b.width<=48 && b.height>0 && b.height<=44 &&
+           b.top>=0 && b.bottom<=48 && b.left>=box.left && b.left<mid &&
+           (!document.elementFromPoint || el.contains(document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2)))) arrows.push(b);
+      }
+      continue;
+    }
     const h=rect(bar), b=rect(el);
     if(h.top < -2 || h.top>16 || h.height>80 || !b.width || !b.height ||
        b.height>48 || b.top < -2 || b.top>=44 || b.bottom>54 ||
        b.right<=box.left || b.left>=box.right) continue;
     if((b.left+b.right)/2<mid) titleRight=Math.max(titleRight,b.right);
     else rightStart=Math.min(rightStart,b.left);
+  }
+  if(titleRight>box.left) {
+    const textEnd=titleRight;
+    for(const arrow of arrows) {
+      if(arrow.left>=textEnd-6 && arrow.left<=textEnd+18) titleRight=Math.max(titleRight,arrow.right);
+    }
   }
   const scale=outerWidth/innerWidth;
   const edge=titleRight>box.left ? (titleRight-box.left)*scale : -1;
