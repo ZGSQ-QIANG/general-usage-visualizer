@@ -165,10 +165,14 @@ function frame(now) {
   const width = window.innerWidth;
   const split = document.body.dataset.split === 'true';
   const titleClearance = window.titleEdge > 0 ? window.titleEdge + 12 : Math.min(260, width * .5);
-  let laneLeft = titleClearance;
-  let laneRight = width - Math.min(split ? 92 : 116, width * .19);
-  let start = laneLeft + petWidth + gap + maxToy / 2;
+  const laneRight = width - Math.min(split ? 92 : 116, width * .19);
   const rail = $('quotas').getBoundingClientRect();
+  const safeStart = titleClearance + petWidth + gap + maxToy / 2;
+  const safeEnd = laneRight - maxToy / 2;
+  const center = rail.width > 0 ? (rail.left + rail.right) / 2 : width / 2;
+  const halfSpan = Math.min(center - safeStart, safeEnd - center);
+  const start = center - halfSpan;
+  const end = center + halfSpan;
   const rightClearance = Math.min(100, width * .24);
   const narrowTitle = rail.width > 0 && (rail.left < titleClearance ||
     rail.right > width - rightClearance ||
@@ -176,28 +180,17 @@ function frame(now) {
   const quotaRow = narrowTitle ? 'below' : 'title';
   if (document.body.dataset.quotaRow !== quotaRow) document.body.dataset.quotaRow = quotaRow;
 
-  const railEdge = rail.left - 10;
-  let shareRow = insetDock && rail.width > 0 && railEdge >= start + 24 && !narrowTitle;
-  if (shareRow) laneRight = Math.min(laneRight, railEdge);
-  else if (insetDock && !narrowTitle && rail.width > 0 &&
-           laneRight - rail.right >= petWidth + gap + maxToy + 36) {
-    // Keep the pet on the title row when only the right side has space.
-    laneLeft = rail.right + 12;
-    start = laneLeft + petWidth + gap + maxToy / 2;
-    shareRow = true;
-  }
-  const dockLine = insetDock ? (narrowTitle ? 92 : shareRow ? 48 : 72) : titleTop;
+  const dockLine = insetDock ? 48 : titleTop;
   if (dockLine !== ledge) {
     ledge = dockLine;
     document.body.style.setProperty('--ledge', ledge + 'px');
   }
-  const hideTrack = laneRight < start + maxToy / 2;
+  const hideTrack = halfSpan <= 0;
   if (pet.hidden !== hideTrack) {
     pet.hidden = hideTrack;
     $('toy').hidden = hideTrack;
     $('track').style.display = hideTrack ? 'none' : '';
   }
-  const end = Math.max(start, laneRight - maxToy / 2);
   const span = Math.max(0, end - start);
   const distance = move(dt, span);
   const tip = start + span * current;
@@ -220,28 +213,27 @@ function frame(now) {
   $('yarn-svg').style.setProperty('--wool-deep', dark);
   $('yarn-svg').style.setProperty('--wool-fill', fill);
   $('yarn-bg').setAttribute('stroke', dark);
-  const trackStart = rail.width > 0 ? Math.max(0, Math.min(start, rail.left - 12)) : start;
   const pin = $('pin');
-  pin.setAttribute('cx', trackStart);
+  pin.setAttribute('cx', start);
   pin.setAttribute('cy', ledge);
   pin.setAttribute('fill', dark);
   const guide = $('guide');
-  for (const [key, value] of Object.entries({x1:trackStart,x2:end,y1:ledge,y2:ledge})) guide.setAttribute(key, value);
-  const length = tip - trackStart;
+  for (const [key, value] of Object.entries({x1:start,x2:end,y1:ledge,y2:ledge})) guide.setAttribute(key, value);
+  const length = tip - start;
   const tension = Math.min(1, distance / Math.max(dt, .001) / 150);
   const sag = Math.min(7, length * .13) * (1 - .28 * tension);
   const sway = Math.min(1.4, length * .025) * tension * Math.sin(now / 105);
   $('thread').setAttribute('stroke', dark);
   $('thread2').setAttribute('stroke', fill);
   if (length > 0) {
-    const x1 = trackStart + length * .28, y1 = ledge + sag + sway;
-    const x2 = trackStart + length * .73, y2 = ledge + sag - sway;
+    const x1 = start + length * .28, y1 = ledge + sag + sway;
+    const x2 = start + length * .73, y2 = ledge + sag - sway;
     const steps = Math.max(8, Math.min(120, Math.floor(length / 5)));
     const phase = angle * Math.PI / 180;
-    let d1 = `M ${trackStart} ${ledge}`, d2 = `M ${trackStart} ${ledge}`;
+    let d1 = `M ${start} ${ledge}`, d2 = `M ${start} ${ledge}`;
     for (let i = 1; i <= steps; i++) {
       const u = i / steps, v = 1 - u;
-      const bx = v*v*v*trackStart + 3*v*v*u*x1 + 3*v*u*u*x2 + u*u*u*tip;
+      const bx = v*v*v*start + 3*v*v*u*x1 + 3*v*u*u*x2 + u*u*u*tip;
       const by = v*v*v*ledge + 3*v*v*u*y1 + 3*v*u*u*y2 + u*u*u*ledge;
       const taper = Math.min(1, u * 10, (1 - u) * 10);
       const twist = Math.sin(u * length * .24 - phase) * 1.2 * taper;
