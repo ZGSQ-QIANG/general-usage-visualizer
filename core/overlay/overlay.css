@@ -11,7 +11,7 @@ body[data-skin="dog"] #wool-strands, body[data-skin="dog"] #yarn-bg { display: n
 .sprite { position: absolute; inset: 0 auto auto 0; width: 68px; height: 43px; transform: scale(1.10); transform-origin: top left; pointer-events: none; background-repeat: no-repeat; opacity: 0; filter: drop-shadow(0 1px 1px #33212239); }
 #run { background-image: url(cat-run.png); background-size: 272px 80px; }
 #step, #next { background-image: url(cat-transition.png); background-size: 272px 42px; }
-#rest { opacity: 1; background: url(cat-rest.png) right 12px / 68px auto no-repeat; }
+#rest { opacity: 1; translate: 0 3px; background: url(cat-rest.png) right 12px / 68px auto no-repeat; }
 body[data-skin="dog"] #run { background-image: url(dog-run.png); }
 body[data-skin="dog"] #step, body[data-skin="dog"] #next { background-image: url(dog-transition.png); }
 body[data-skin="dog"] #rest { background: url(dog-rest.png) right top / 68px auto no-repeat; }
