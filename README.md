@@ -33,4 +33,4 @@ Enable 允许前端精准定位 in the guide to automatically detect an existing
 - `providers/codex` reads quota and activity and measures frontend geometry.
 - `assets` contains local pet sprites. See [asset terms](assets/README.md) before distributing.
 
-Code is licensed under [MIT](LICENSE). Artwork is excluded. This project is independent of OpenAI and Google.
+Code is licensed under [MIT](LICENSE). The ChatGPT-generated pet sprites may be distributed with this project under the [artwork terms](assets/README.md). This project is independent of OpenAI and Google.
