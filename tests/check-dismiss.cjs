@@ -17,7 +17,7 @@ function element(id) {
 }
 let restartCalls=0;
 const context = {window:{innerWidth:1787,webkit:{messageHandlers:{hitRegions:{postMessage(){}},restartCompanion:{postMessage(){restartCalls++}}}}},assert,
-  document:{getElementById(id){assert(html.includes(`id="${id}"`),id);return element(id)},addEventListener(k,f){this[k]=f},body:{dataset:{}}},
+  document:{getElementById(id){assert(html.includes(`id="${id}"`),id);return element(id)},addEventListener(k,f){this[k]=f},body:{dataset:{},style:{setProperty(){}}}},
   matchMedia:()=>({matches:false}),setInterval(){},requestAnimationFrame(){},performance:{now:()=>0}};
 vm.runInNewContext(['core/animation/motion.js',root+'overlay.js','core/settings/settings.js'].map(file=>fs.readFileSync(file,'utf8')).join('\n')+`
   let t=0;
@@ -62,6 +62,24 @@ vm.runInNewContext(['core/animation/motion.js',root+'overlay.js','core/settings/
   assert.equal($('style-toggle').attrs['aria-expanded'],'true');
   window.preference('skin','dog');
   assert.equal(document.body.dataset.skin,'dog');
+  window.innerWidth=1050;
+  window.titleFree=320;
+  $('quotas').getBoundingClientRect=()=>({left:420,right:630,width:210});
+  window.updateTitleOffset(0,true);
+  for(const edge of [205,240,175]){
+    window.titleEdge=edge;
+    for(const used of [0,8,51,100]){
+      window.receiveQuota({short:{used},active:false});
+      advance(t+1700);
+      assert(!pet.hidden);
+      assert(parseFloat(pet.style.left)>=edge+12-0.001);
+      assert.equal(ledge,48);
+      assert.equal(document.body.dataset.quotaRow,'title');
+    }
+  }
+  window.innerWidth=320; window.titleEdge=230; advance(t+50);
+  assert(pet.hidden);
+
 `,context);
 assert.equal(restartCalls,1);
 console.log('Restart bridge, lifecycle-driven run, late-deduction chase, percentage and settings passed');

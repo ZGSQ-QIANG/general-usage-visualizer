@@ -30,11 +30,23 @@
   if(left>=center || box.right-left<270) return null;
   box={left,right:box.right};
   const mid=(box.left+box.right)/2;
-  let free=Math.min(mid-box.left,box.right-mid);
-  for(const el of document.querySelectorAll('button,a,[role="button"],[role="tab"],[role="heading"],h1,h2,[data-radix-trigger]')) {
-    const b=rect(el);
-    if(!b.width || !b.height || b.top>=44 || b.bottom<=0 || b.right<=box.left || b.left>=box.right) continue;
-    free=Math.min(free,Math.max(0,b.left-mid,mid-b.right));
+  // Only persistent window chrome can reserve title space. Scrolled messages
+  // (including image actions) can be visible underneath the translucent header.
+  let titleRight=box.left, rightStart=box.right;
+  const bars='header,[role="banner"],[data-testid="thread-header"],[data-testid="titlebar"],.app-region-drag';
+  for(const el of document.querySelectorAll('button,[role="button"],[role="tab"],[role="heading"],h1,[data-radix-trigger],[aria-haspopup="menu"]')) {
+    if(el.closest('article,figure,dialog,[role="dialog"],[role="article"],[data-message-id],[data-turn-id],[data-message-author-role],[data-testid^="conversation-turn"]')) continue;
+    const bar=el.closest(bars);
+    if(!bar) continue;
+    const h=rect(bar), b=rect(el);
+    if(h.top < -2 || h.top>16 || h.height>80 || !b.width || !b.height ||
+       b.height>48 || b.top < -2 || b.top>=44 || b.bottom>54 ||
+       b.right<=box.left || b.left>=box.right) continue;
+    if((b.left+b.right)/2<mid) titleRight=Math.max(titleRight,b.right);
+    else rightStart=Math.min(rightStart,b.left);
   }
-  return [screenX,screenY,outerWidth,outerHeight,box.left*outerWidth/innerWidth,box.right*outerWidth/innerWidth,free*outerWidth/innerWidth];
+  const scale=outerWidth/innerWidth;
+  const edge=titleRight>box.left ? (titleRight-box.left)*scale : -1;
+  const free=Math.max(0,Math.min(mid-titleRight,rightStart-mid));
+  return [screenX,screenY,outerWidth,outerHeight,box.left*outerWidth/innerWidth,box.right*outerWidth/innerWidth,free*scale,edge];
 })()

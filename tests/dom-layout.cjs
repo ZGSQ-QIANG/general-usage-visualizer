@@ -4,8 +4,18 @@ for(const [w,l,r] of [[900,0,900],[1200,250,820],[1200,250,1000],[1540,250,1540]
  const box=(left,right,top,bottom,parentElement)=>({parentElement,closest:()=>null,getBoundingClientRect:()=>({left,right,width:right-left,height:bottom-top,top,bottom})});
  const pane=box(l,r,0,900,box(0,w,0,900,null)),m=(l+r)/2,d=Math.min(320,(r-l)/2-24);
  const editor=box(m-d,m+d,780,880,pane);
- const document={querySelectorAll:s=>s.startsWith('textarea')?[editor]:[box(l+10,l+180,0,40),box(r-90,r,0,40)]};
+ const bar=box(l,r,0,44);
+ const controls=[box(l+10,l+180,0,40),box(r-90,r,0,40)];
+ for(const el of controls) el.closest=selector=>selector.startsWith('header')?bar:null;
+ const document={querySelectorAll:s=>s.startsWith('textarea')?[editor]:s.startsWith('nav')?[]:controls};
  const v=vm.runInNewContext(src,{document,innerWidth:w,outerWidth:w,innerHeight:900,outerHeight:900,screenX:-100,screenY:22});
+ assert.equal(v[7],180);
+ const image=box(l+20,m+110,-100,360);
+ const action=box(m-30,m+20,2,36);
+ action.closest=selector=>selector.startsWith('article')?image:bar;
+ controls.push(image,action,box(m-100,m+100,0,30));
+ const scrolled=vm.runInNewContext(src,{document,innerWidth:w,outerWidth:w,innerHeight:900,outerHeight:900,screenX:-100,screenY:22});
+ assert.deepEqual([...scrolled],[...v]);
  assert.equal(v[4],l);assert.equal(v[5],r);assert.equal(v[6],m-l-180);
 }
 console.log('6 dynamic pane cases passed')

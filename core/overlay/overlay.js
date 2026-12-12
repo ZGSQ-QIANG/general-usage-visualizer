@@ -145,7 +145,8 @@ pet.addEventListener('click', () => {
 });
 
 function reportHitRegions() {
-  const targets = [pet, ...quotaButtons, styleToggle];
+  const targets = [...quotaButtons, styleToggle];
+  if (!pet.hidden) targets.push(pet);
   if (popOpen) targets.push(settingsPop);
   const regions = targets.map(element => {
     const r = element.getBoundingClientRect();
@@ -161,20 +162,18 @@ function reportHitRegions() {
 function frame(now) {
   const dt = Math.min(.05, Math.max(0, (now - previous) / 1000));
   previous = now;
-  // The screenshot marks 15%–77% of the Codex window as the available lane.
   const width = window.innerWidth;
   const split = document.body.dataset.split === 'true';
-  // In the window-edge mode the pet sits above the title bar, so the yarn may start near the pane's left edge.
-  // Only in inset/fullscreen mode must it clear the title text on the left.
-  const laneLeft = insetDock ? (split ? Math.min(15, width * .035) : width * .15) : Math.min(20, width * .035);
-  let laneRight = split ? width - Math.min(92, width * .19) : width * .77;
+  const titleClearance = window.titleEdge > 0 ? window.titleEdge + 12 : Math.min(260, width * .5);
+  // Reserve the entire sprite, including the clickable tail, before the yarn begins.
+  const laneLeft = titleClearance;
+  let laneRight = width - Math.min(split ? 92 : 116, width * .19);
   const start = laneLeft + petWidth + gap + maxToy / 2;
   const rail = $('quotas').getBoundingClientRect();
-  // The width of the quota rail stays unchanged when changing rows.
-  const titleClearance = split ? 180 : Math.min(280, width * .42);
   const rightClearance = Math.min(100, width * .24);
-  const narrowTitle = window.titleFree >= 0 ? rail.width / 2 + 8 > window.titleFree : rail.width > 0 &&
-    (rail.left < titleClearance || rail.right > width - rightClearance);
+  const narrowTitle = rail.width > 0 && (rail.left < titleClearance ||
+    rail.right > width - rightClearance ||
+    (window.titleFree >= 0 && rail.width / 2 + 8 > window.titleFree));
   const quotaRow = narrowTitle ? 'below' : 'title';
   if (document.body.dataset.quotaRow !== quotaRow) document.body.dataset.quotaRow = quotaRow;
 
@@ -185,6 +184,12 @@ function frame(now) {
   if (dockLine !== ledge) {
     ledge = dockLine;
     document.body.style.setProperty('--ledge', ledge + 'px');
+  }
+  const hideTrack = laneRight < start + maxToy / 2;
+  if (pet.hidden !== hideTrack) {
+    pet.hidden = hideTrack;
+    $('toy').hidden = hideTrack;
+    $('track').style.display = hideTrack ? 'none' : '';
   }
   const end = Math.max(start, laneRight - maxToy / 2);
   const span = Math.max(0, end - start);

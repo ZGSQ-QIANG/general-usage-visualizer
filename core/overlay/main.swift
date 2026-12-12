@@ -311,7 +311,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         }
         let mouse = NSEvent.mouseLocation
         let local = NSPoint(x: mouse.x - visibleFrame.minX, y: visibleFrame.maxY - mouse.y)
-        panel.ignoresMouseEvents = !visibleFrame.contains(mouse) ||
+        // Protect the host menu even while WebKit is updating its hit rectangles.
+        let protectedWidth = titleEdge > 0 ? CGFloat(titleEdge + 8) : min(260, contentWidth * 0.5)
+        let overTitle = local.y >= CGFloat(offset) && local.y < CGFloat(offset + 42) && local.x < protectedWidth
+        panel.ignoresMouseEvents = overTitle || !visibleFrame.contains(mouse) ||
             local.x >= contentWidth || !hitRegions.contains { $0.contains(local) }
     }
 
@@ -469,6 +472,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     }
     private var frontendItem: NSMenuItem?
     private var freeSpace = -1
+    private var titleEdge = -1
     @objc private func startFrontend() {
         let alert = NSAlert()
         guard FrontendSettings.allowed else {
@@ -507,9 +511,11 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         discoverFrontend(now:now)
         let geometry = frontend?.read(windowBounds,now:now)
         let free = geometry.map { Int($0[6]) } ?? -1
-        if free != freeSpace {
+        let edge = geometry.map { Int(ceil($0[7])) } ?? -1
+        if free != freeSpace || edge != titleEdge {
+            titleEdge = edge
             freeSpace = free
-            web.evaluateJavaScript("window.titleFree = \(free)",completionHandler:nil)
+            web.evaluateJavaScript("window.titleFree = \(free); window.titleEdge = \(edge)",completionHandler:nil)
         }
         if let g = geometry {
             frontendItem?.title = "前端定位已连接"

@@ -60,7 +60,7 @@ import AppKit
                 }
             }
         }
-        guard now-received < 0.35, let v=last, v.count==7, v.allSatisfy(\.isFinite),
+        guard now-received < 0.35, let v=last, v.count==8, v.allSatisfy(\.isFinite),
               abs(v[0]-frame.minX)<4, abs(v[1]-frame.minY)<4, abs(v[2]-frame.width)<4, abs(v[3]-frame.height)<4,
               v[4]>=0, v[5]<=frame.width+1, v[5]-v[4]>=270 else { return nil }
         return v
