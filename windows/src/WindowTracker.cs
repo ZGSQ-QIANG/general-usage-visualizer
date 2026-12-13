@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Automation;
@@ -42,6 +43,15 @@ internal static class WindowTracker
     [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr process);
 
+    private static bool IsStoreBinary(string executable)
+    {
+        string[] parts = executable.Split(Path.DirectorySeparatorChar);
+        return parts.Length >= 4 && parts[parts.Length - 4].Equals("WindowsApps", StringComparison.OrdinalIgnoreCase) &&
+            Regex.IsMatch(parts[parts.Length - 3], @"^OpenAI\.(Codex|ChatGPT)_\d+\.\d+\.\d+\.\d+_(x64|arm64|x86)__2p2nqsd0c76g0$", RegexOptions.IgnoreCase) &&
+            parts[parts.Length - 2].Equals("app", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(Path.GetDirectoryName(executable), "resources", "app.asar"));
+    }
+
     private static Target Identify(IntPtr window)
     {
         uint pid;
@@ -54,17 +64,19 @@ internal static class WindowTracker
                     !process.ProcessName.Equals("Codex", StringComparison.OrdinalIgnoreCase)) return null;
                 var handle = OpenProcess(0x1000, false, pid);
                 if (handle == IntPtr.Zero) return null;
-                string family;
+                string family = null;
                 try
                 {
                     uint size = 256;
                     var name = new StringBuilder((int)size);
-                    if (GetPackageFamilyName(handle, ref size, name) != 0) return null;
-                    family = name.ToString();
+                    if (GetPackageFamilyName(handle, ref size, name) == 0) family = name.ToString();
                 }
                 finally { CloseHandle(handle); }
-                if (family != "OpenAI.Codex_2p2nqsd0c76g0" && family != "OpenAI.ChatGPT_2p2nqsd0c76g0") return null;
-                var cli = Path.Combine(Path.GetDirectoryName(process.MainModule.FileName), "resources", "codex.exe");
+                var executable = process.MainModule.FileName;
+                // An executable launched directly from WindowsApps can run without package identity.
+                if (family != "OpenAI.Codex_2p2nqsd0c76g0" && family != "OpenAI.ChatGPT_2p2nqsd0c76g0" &&
+                    !IsStoreBinary(executable)) return null;
+                var cli = Path.Combine(Path.GetDirectoryName(executable), "resources", "codex.exe");
                 return new Target { Handle = window, Cli = File.Exists(cli) ? cli : null };
             }
         }
