@@ -11,9 +11,9 @@ test('places the pet outside a restored window and inside a maximized or split w
   const work = { x: -1200, y: 0, width: 1200, height: 760 };
   const codex = { x: -1190, y: 70, width: 1050, height: 650, left: 250, right: 1050 };
   const restored = panelLayout(codex, work, false);
-  assert.deepEqual(restored, { bounds: { x: -940, y: 23, width: 800, height: 108 }, inset: false, offset: 47, split: false });
+  assert.deepEqual(restored, { bounds: { x: -940, y: 23, width: 800, height: 164 }, inset: false, offset: 47, split: false });
   const split = panelLayout({ ...codex, y: 0, right: 840 }, work, true);
-  assert.deepEqual(split, { bounds: { x: -940, y: 0, width: 590, height: 256 }, inset: true, offset: 0, split: true });
+  assert.deepEqual(split, { bounds: { x: -940, y: 0, width: 590, height: 336 }, inset: true, offset: 0, split: true });
   assert.equal(panelLayout({ ...codex, right: 510 }, work, false), null);
 });
 

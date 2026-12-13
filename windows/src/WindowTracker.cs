@@ -42,6 +42,35 @@ internal static class WindowTracker
     private static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder name);
     [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr process);
+    [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern int CombineRgn(IntPtr destination, IntPtr first, IntPtr second, int mode);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr objectHandle);
+
+    private static void ReadShapes(IntPtr overlay)
+    {
+        string line;
+        while ((line = Console.ReadLine()) != null)
+        {
+            if (overlay == IntPtr.Zero || line.Length > 1024) continue;
+            var region = CreateRectRgn(0, 0, 0, 0);
+            if (region == IntPtr.Zero) continue;
+            foreach (var area in line.Split(';'))
+            {
+                var parts = area.Split(',');
+                int left, top, right, bottom;
+                if (parts.Length != 4 || !int.TryParse(parts[0], out left) || !int.TryParse(parts[1], out top) ||
+                    !int.TryParse(parts[2], out right) || !int.TryParse(parts[3], out bottom)) continue;
+                var rectangle = CreateRectRgn(left, top, right, bottom);
+                if (rectangle == IntPtr.Zero) continue;
+                CombineRgn(region, region, rectangle, 2); // RGN_OR
+                DeleteObject(rectangle);
+            }
+            if (SetWindowRgn(overlay, region, true) == 0) DeleteObject(region);
+        }
+        Environment.Exit(0);
+    }
 
     private static bool IsStoreBinary(string executable)
     {
@@ -152,10 +181,13 @@ internal static class WindowTracker
         return value == null ? "null" : "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
     }
 
-    private static void Main()
+    private static void Main(string[] arguments)
     {
+        SetProcessDpiAwarenessContext(new IntPtr(-4)); // Per-monitor DPI awareness V2
         Console.OutputEncoding = new UTF8Encoding(false);
-        var watchParent = new Thread(() => { while (Console.Read() != -1) { } Environment.Exit(0); });
+        long overlayValue;
+        var overlay = arguments.Length == 1 && long.TryParse(arguments[0], out overlayValue) ? new IntPtr(overlayValue) : IntPtr.Zero;
+        var watchParent = new Thread(() => ReadShapes(overlay));
         watchParent.IsBackground = true;
         watchParent.Start();
         IntPtr active = IntPtr.Zero, inspected = IntPtr.Zero;
@@ -168,6 +200,7 @@ internal static class WindowTracker
         while (true)
         {
             var window = GetForegroundWindow();
+            if (window == overlay && target != null) window = active;
             if (window != active)
             {
                 active = window;

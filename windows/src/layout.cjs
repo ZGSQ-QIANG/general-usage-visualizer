@@ -4,7 +4,7 @@ function panelLayout(window, workArea, expanded) {
   const offset = inset ? 0 : 47;
   return {
     bounds: { x: window.x + window.left, y: window.y - offset,
-      width: window.right - window.left, height: expanded ? 256 : 108 },
+      width: window.right - window.left, height: expanded ? 336 : 164 },
     inset, offset, split: window.right < window.width - 2,
   };
 }

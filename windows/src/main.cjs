@@ -18,8 +18,9 @@ const pageUrl = pathToFileURL(page).href;
 let panel, tray, prefs, monitor, tracker, trackerRetry, frameTimer;
 let target, layout, layoutKey, lastImage, lastTip, lastTitle;
 let titleEdge = 0;
-let ready = false, quitting = false, opened = false, ignoring = true, buttons = 0;
+let ready = false, quitting = false, opened = false, buttons = 0;
 let regions = [];
+let windowShape = [], shapeScale = 1, lastShape;
 let snapshot = { source: 'waiting', active: false };
 
 function call(method, ...args) {
@@ -46,6 +47,16 @@ function dismiss() {
   void call('toggleSettingsPop', false);
 }
 
+function applyWindowShape() {
+  if (!tracker || !layout || !windowShape.length || tracker.stdin.destroyed) return;
+  const { width, height } = layout.bounds;
+  const shape = windowShape.map(([left, top, right, bottom]) => [Math.max(0, left), Math.max(0, top),
+    Math.min(width, right), Math.min(height, bottom)].map(value => Math.round(value * shapeScale)).join(',')).join(';');
+  if (shape === lastShape) return;
+  lastShape = shape;
+  tracker.stdin.write(`${shape}\n`);
+}
+
 function updatePanel() {
   if (!ready || panel.isDestroyed()) return;
   let box = target;
@@ -57,7 +68,6 @@ function updatePanel() {
   }
   if (!box) {
     if (panel.isVisible()) panel.hide();
-    if (!ignoring) { ignoring = true; panel.setIgnoreMouseEvents(true); }
     dismiss();
     layout = null;
     return;
@@ -66,7 +76,9 @@ function updatePanel() {
   const scale = window.width / box.width;
   window.left = Math.max(0, Math.round(box.left * scale));
   window.right = Math.min(window.width, Math.round(box.right * scale));
-  layout = panelLayout(window, screen.getDisplayMatching(window).workArea, opened);
+  const display = screen.getDisplayMatching(window);
+  shapeScale = display.scaleFactor;
+  layout = panelLayout(window, display.workArea, opened);
   if (!layout) { if (panel.isVisible()) panel.hide(); dismiss(); return; }
   titleEdge = Math.round((box.titleEdge || 0) * scale);
   const titleFree = box.titleFree >= 0 ? Math.round(box.titleFree * scale) : -1;
@@ -82,19 +94,23 @@ function updatePanel() {
     void call('updateTitleOffset', layout.offset, layout.inset);
     void call('useSplitLayout', layout.split);
   }
-  if (!panel.isVisible()) panel.showInactive();
-  const passThrough = !interactiveAt(screen.getCursorScreenPoint(), layout, regions, titleEdge);
-  if (passThrough !== ignoring) { ignoring = passThrough; panel.setIgnoreMouseEvents(ignoring); }
+  applyWindowShape();
+  if (!panel.isVisible()) {
+    panel.showInactive();
+    panel.setAlwaysOnTop(true, 'floating');
+  }
 }
 
 function readWindows() {
   const file = path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'), 'window-tracker.exe');
-  const child = spawn(file, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  const nativeWindow = panel.getNativeWindowHandle().readBigUInt64LE().toString();
+  const child = spawn(file, [nativeWindow], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   tracker = child;
   child.stdin.on('error', () => {});
   const reconnect = () => {
     if (tracker !== child) return;
     tracker = null;
+    lastShape = undefined;
     target = null;
     if (!quitting) trackerRetry = setTimeout(readWindows, 1500);
   };
@@ -119,12 +135,12 @@ function updateQuotaRail() {
   void call('useExistingQuotaRail', selection === 'existing' || (selection === 'auto' && Boolean(target?.existingQuota)));
 }
 
-async function showGuide(firstRun = false) {
+async function showGuide() {
   const { response, checkboxChecked } = await dialog.showMessageBox({
     type: 'info', title: '设置额度和宠物追逐', message: 'Codex 额度组件',
     detail: '组件通过本机 Codex 查询额度，使用 Windows UI Automation 定位对话区。实时追逐只提取本机会话中的额度和任务事件，不保存或上传聊天正文。',
     checkboxLabel: '读取本机会话事件，实时追逐', checkboxChecked: prefs.values.sessions ?? true,
-    buttons: ['保存设置', firstRun ? '稍后设置' : '取消'], cancelId: 1, defaultId: 0, noLink: true,
+    buttons: ['保存设置', '取消'], cancelId: 1, defaultId: 0, noLink: true,
   });
   if (response === 0 && !quitting) {
     prefs.set('sessions', checkboxChecked);
@@ -164,7 +180,6 @@ function createPanel() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true,
       nodeIntegration: false, backgroundThrottling: false, devTools: false },
   });
-  panel.setIgnoreMouseEvents(true);
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   panel.webContents.on('will-navigate', event => event.preventDefault());
   const listen = (event, handler) => ipcMain.on(`overlay:${event}`, (ipc, data) => {
@@ -172,6 +187,11 @@ function createPanel() {
   });
   listen('hitRegions', next => {
     if (Array.isArray(next)) regions = next.slice(0, 5).filter(rect => Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite));
+  });
+  listen('windowShape', next => {
+    if (!Array.isArray(next)) return;
+    windowShape = next.slice(0, 8).filter(rect => Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite));
+    applyWindowShape();
   });
   listen('popoverOpen', next => { if (typeof next === 'boolean') { opened = next; updatePanel(); } });
   listen('preferenceChanged', pair => {
@@ -215,6 +235,7 @@ async function launch() {
   if (!smoke && !liveSmoke) installTray();
   await createPanel();
   ready = true;
+  await panel.webContents.executeJavaScript('window.allowCompactRunway = true');
   if (!isolated) for (const [key, value] of Object.entries(prefs.values)) {
     if (key !== 'sessions' && key !== 'quotaRail') await call('preference', key, value);
   }
@@ -243,7 +264,6 @@ async function launch() {
     monitor.sessionTracking(!liveSmoke && prefs.values.sessions === true);
     monitor.start();
     if (liveSmoke) setTimeout(() => fail(new Error('Live Codex quota read timed out')), Math.max(0, deadline - Date.now())).unref();
-    else if (prefs.values.sessions === undefined) void showGuide(true);
   }
 }
 
