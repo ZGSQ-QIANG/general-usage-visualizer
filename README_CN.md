@@ -14,6 +14,22 @@ agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切
 
 ## 构建与启动
 
+### Windows
+
+需要 64 位 Windows 10（1809 或更新版本）或 Windows 11，以及 Microsoft Store 安装的 Codex 或 ChatGPT 桌面客户端。打开 Codex，解压 Windows ZIP，双击 `General Usage Visualizer.exe`。宠物跟随前台的 Codex 窗口。Windows 通知区域的猫爪图标可以切换布偶猫和西高地、查看额度或打开使用引导。
+
+从源码打包需要 Node.js 22.12 或更新版本。在仓库根目录运行：
+
+```powershell
+npm --prefix windows ci
+npm --prefix windows test
+npm --prefix windows run package
+```
+
+未签名的便携 ZIP 和解包目录位于 `build/windows`。可用 `npm --prefix windows start -- --demo` 查看模拟额度和动画。Windows 版使用 UI Automation 定位，从原图标正常启动 Codex 即可。
+
+### macOS
+
 需要 macOS 13 或更新版本及 Xcode 命令行工具。实际额度依赖已登录的 Codex。
 
 ```sh

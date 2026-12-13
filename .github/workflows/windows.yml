@@ -1,0 +1,38 @@
+name: Windows pet build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm --prefix windows ci
+      - run: npm --prefix windows test
+      - run: node tests/dom-layout.cjs
+      - run: node tests/check-dismiss.cjs
+      - run: npm --prefix windows run package
+      - name: Smoke test the packaged executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'build\windows\General Usage Visualizer-win32-x64\General Usage Visualizer.exe'
+          $proc = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru -Wait
+          exit $proc.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: General-Usage-Visualizer-Windows-x64
+          path: build/windows/General-Usage-Visualizer-v*-Windows-x64.zip
+          if-no-files-found: error
