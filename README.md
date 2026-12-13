@@ -1,5 +1,9 @@
 # General Usage Visualizer
 
+**[下载 macOS 应用 · v0.1.22](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.22/General-Usage-Visualizer-v0.1.22-macOS-arm64.zip)**
+
+适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
+
 [简体中文](README_CN.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
