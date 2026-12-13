@@ -192,7 +192,15 @@ async function verifyDemo() {
   if (previews) await fs.writeFile(path.join(previews, 'ragdoll-windows.png'), (await panel.webContents.capturePage()).toPNG());
   await call('preference', 'skin', 'dog');
   await test('document.body.dataset.skin === "dog" && getComputedStyle(document.getElementById("rest")).backgroundImage.includes("dog-rest.png")');
-  if (previews) await fs.writeFile(path.join(previews, 'westie-windows.png'), (await panel.webContents.capturePage()).toPNG());
+  if (previews) {
+    await panel.webContents.executeJavaScript(`(async () => {
+      const sprite = new Image();
+      sprite.src = 'dog-rest.png';
+      await sprite.decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    })()`);
+    await fs.writeFile(path.join(previews, 'westie-windows.png'), (await panel.webContents.capturePage()).toPNG());
+  }
   await panel.webContents.executeJavaScript('document.getElementById("style-toggle").click()');
   await test('!document.getElementById("settings-pop").hidden');
   if (!opened) throw new Error('Settings did not notify the Windows host');
