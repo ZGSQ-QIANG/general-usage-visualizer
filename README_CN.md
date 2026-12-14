@@ -2,7 +2,8 @@
 
 **[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)** · **[下载 Windows 预览版 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
 
-适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
+- **macOS**：适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
+- **Windows**：适用于 64 位 Windows 10（1809 及以上）或 Windows 11（未签名预览版）。解压后双击 `General Usage Visualizer.exe` 即可运行。
 
 agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切换动作，追逐距离对应额度消耗。支持五小时和每周额度、重置时间、外部点击收起设置及组件重启。
 
@@ -42,7 +43,3 @@ open "build/General Usage Visualizer.app"
 构建使用本机临时签名。新应用使用独立标识和偏好设置，可能需要重新授权辅助功能。找不到可靠对话区边界时，浮层可能隐藏，菜单栏仍可操作。
 
 离线演示可运行 `"build/General Usage Visualizer.app/Contents/MacOS/GeneralUsageVisualizer" --demo`。安装 Node.js 后可执行 `./test.sh` 检查会话事件、动态布局和交互逻辑。
-
-## 首次使用
-
-新安装默认关闭会话追逐。需要实时追逐时，在「猫爪图标 → 使用引导与权限…」中勾选并保存。关闭后仍可查询基础额度。
