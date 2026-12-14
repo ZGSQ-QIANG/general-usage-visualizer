@@ -40,11 +40,13 @@ class Sessions {
   async scan(now = new Date()) {
     const files = new Map();
     let quota;
+    const root = await fs.realpath(this.root).catch(() => null);
+    if (!root) { this.files = files; return { quota, active: false }; }
     for (let day = 0; day < 2; day++) {
       const date = new Date(now);
       date.setDate(date.getDate() - day);
       const month = String(date.getMonth() + 1).padStart(2, '0');
-      const folder = path.join(this.root, String(date.getFullYear()), month, String(date.getDate()).padStart(2, '0'));
+      const folder = path.join(root, String(date.getFullYear()), month, String(date.getDate()).padStart(2, '0'));
       const realDirectory = await fs.realpath(folder).catch(() => null);
       if (!realDirectory || realDirectory.toLowerCase() !== path.resolve(folder).toLowerCase()) continue;
       const entries = await fs.readdir(folder, { withFileTypes: true }).catch(() => []);
@@ -52,14 +54,15 @@ class Sessions {
         if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
         const file = path.join(folder, entry.name);
         const old = this.files.get(file);
-        const stat = await fs.stat(file).catch(() => null);
-        if (!stat || now - stat.mtimeMs >= 3_600_000) continue;
+        const stat = await fs.lstat(file).catch(() => null);
+        if (!stat?.isFile() || now - stat.mtimeMs >= 3_600_000) continue;
         if (old?.mtime === stat.mtimeMs && old?.size === stat.size && !old.pending) { files.set(file, old); continue; }
         const handle = await fs.open(file, 'r').catch(() => null);
         if (!handle) { if (old) files.set(file, old); continue; }
         try {
           const info = await handle.stat();
-          if (!info.isFile() || info.nlink !== 1 || info.ino !== stat.ino || (stat.dev && info.dev !== stat.dev)) continue;
+          const realFile = await fs.realpath(file).catch(() => null);
+          if (!info.isFile() || info.nlink > 1 || !realFile || realFile.toLowerCase() !== file.toLowerCase()) continue;
           const prior = old && old.size <= stat.size && old.ino === info.ino ? old : null;
           let offset = prior?.offset ?? Math.max(0, stat.size - limit);
           let active = prior?.active ?? false;
