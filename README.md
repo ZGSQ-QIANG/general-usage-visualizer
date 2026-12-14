@@ -1,6 +1,6 @@
 # General Usage Visualizer
 
-**[下载 macOS 应用 · v0.1.25](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.25/General-Usage-Visualizer-v0.1.25-macOS-arm64.zip)**
+**[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)**
 
 适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
 
@@ -28,6 +28,8 @@ For an offline animation demo, launch the executable with `--demo`. Run `./test.
 ## First launch
 
 Session tracking is off by default for new installations. Enable it in 猫爪图标 → 使用引导与权限… and save to start event tracking. Basic quota checks work without it.
+
+If macOS shows Accessibility enabled but the updated app reports it as denied, quit the companion. Remove its old entry in System Settings → Privacy & Security → Accessibility, then add and enable the updated app. The paw menu’s 打开组件状态 item shows the current permission and layout status.
 
 ## Positioning
 

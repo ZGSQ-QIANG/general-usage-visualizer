@@ -50,6 +50,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     private var trackedApp: AXUIElement?
     private var trackedWindow: AXUIElement?
     private var trackedPID: pid_t?
+    private var trackedAXPID: pid_t?
     private var nextWindowLookup: TimeInterval = 0
     private var nextStackCheck: TimeInterval = 0
     private var nextTitleBarCheck: TimeInterval = 0
@@ -154,6 +155,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         return true
     }
 
+    private var layoutStatus = "正在查找 Codex 窗口。"
+
     @objc private func showStartup() {
         let trusted = AXIsProcessTrusted()
         if let startupWindow {
@@ -164,10 +167,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "Codex 额度组件"
-        let message = NSTextField(wrappingLabelWithString: trusted
-            ? "组件已启动。切回 Codex 窗口即可看到宠物。菜单栏的猫爪图标可以切换宠物和数字显示。"
-            : "组件已启动。授权辅助功能后，组件可以识别 Codex 的右侧栏边界和旧额度条。")
-        message.frame = CGRect(x: 22, y: 71, width: 341, height: 57)
+        let permission = trusted ? "辅助功能已授权" : "辅助功能未授权"
+        let message = NSTextField(wrappingLabelWithString:
+            "\(permission) · \(frontend.status)\n\(layoutStatus)")
+        message.frame = CGRect(x: 22, y: 60, width: 341, height: 72)
         let close = NSButton(title: "关闭", target: window, action: #selector(NSWindow.performClose(_:)))
         close.frame = CGRect(x: 279, y: 22, width: 84, height: 32)
         window.contentView?.addSubview(message)
@@ -246,17 +249,20 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             target = focusedCodexWindow()
         }
         guard let target, target.width >= 350 else {
+            layoutStatus = target == nil ? "未找到可用的 Codex 窗口。" : "Codex 窗口太窄。"
             if panel.isVisible { panel.orderOut(nil) }
             panel.ignoresMouseEvents = true
             return
         }
         let lane = demo ? (left: CGFloat.zero, right: target.width) : conversationLane(in: target)
         guard let lane, lane.right - lane.left >= 270 else {
+            if lane != nil { layoutStatus = "主对话区宽度不足 270 pt。" }
             panel.ignoresMouseEvents = true
             if panel.isVisible { panel.orderOut(nil) }
             return
         }
         let contentWidth = lane.right - lane.left
+        layoutStatus = "已定位主对话区（\(Int(contentWidth)) pt）。"
         let split = lane.right < target.width - 2
         if split != lastSplitLayout {
             lastSplitLayout = split
@@ -360,8 +366,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             let codex = front?.bundleIdentifier == "com.openai.codex"
                 ? front : NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.codex").first
             if let codex, trustedHost(codex) {
-                if trackedPID != codex.processIdentifier {
-                    trackedPID = codex.processIdentifier
+                if trackedAXPID != codex.processIdentifier {
+                    trackedAXPID = codex.processIdentifier
                     trackedApp = AXUIElementCreateApplication(codex.processIdentifier)
                     trackedWindow = nil
                     if let trackedApp {
@@ -385,14 +391,17 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                     }
                 }
             } else {
-                trackedPID = nil
+                trackedAXPID = nil
                 trackedApp = nil
                 trackedWindow = nil
             }
         }
         guard let trackedWindow,
               (axValue(trackedWindow, kAXMinimizedAttribute) as? Bool) != true,
-              let frame = axFrame(trackedWindow) else { return nil }
+              let frame = axFrame(trackedWindow), frame.width >= 350, frame.height >= 160 else {
+            return fallbackCodexWindow(desktopTop: desktopTop)
+        }
+        trackedPID = trackedAXPID
         return NSRect(x: frame.minX, y: desktopTop - frame.maxY, width: frame.width, height: frame.height)
     }
 
@@ -499,7 +508,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             return (max(navEdge ?? 0, ceil(g[4])), floor(g[5]))
         }
         frontendItem?.title = frontend.status
-        guard AXIsProcessTrusted(), let window = trackedWindow else { return nil }
+        guard AXIsProcessTrusted(), trackedPID == trackedAXPID, let window = trackedWindow else {
+            layoutStatus = "已找到窗口，但尚未取得辅助功能窗口或管道布局。"
+            return nil
+        }
         let left = navEdge ?? 0
         if !layoutScanInFlight && now >= nextLayoutScan {
             layoutScanInFlight = true
@@ -536,7 +548,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             let margin = min(composer.left-left,paneRight-composer.right)
             paneLeft = navEdge == nil ? composer.left : composer.left-margin
             paneRight = navEdge == nil ? composer.right : composer.right+margin
-        } else if navEdge == nil { return nil }
+        } else if navEdge == nil {
+            layoutStatus = "辅助功能已读取窗口，但未识别到输入框或导航分隔线。"
+            return nil
+        }
         let lane = (left: max(left,ceil(paneLeft)), right: floor(paneRight))
         return lane
     }
