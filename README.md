@@ -2,7 +2,8 @@
 
 **[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)** · **[Download Windows preview · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
 
-适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
+- **macOS**: Requires Apple Silicon and macOS 13 or later. Unzip, drag the app to Applications, and open it.
+- **Windows**: Requires 64-bit Windows 10 (1809 or later) or Windows 11 (unsigned preview). Unzip and run `General Usage Visualizer.exe`.
 
 [简体中文](README_CN.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
@@ -19,5 +20,3 @@ agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切
 ### Windows
 
 Download [General-Usage-Visualizer-v0.1.26-Windows-x64.zip](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip) (or browse [GitHub Releases](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases)).
-
-Use 64-bit Windows 10 (version 1809 or later) or Windows 11 and the OpenAI Codex or ChatGPT Microsoft Store desktop app. Open Codex, extract the Windows ZIP, and run `General Usage Visualizer.exe`. The paw icon in the notification area opens setup, switches between the Ragdoll and Westie, and shows the latest quota. The pet follows the foreground Codex window.
