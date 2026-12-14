@@ -46,6 +46,7 @@ internal static class WindowTracker
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr process);
     [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
     [DllImport("gdi32.dll")] private static extern int CombineRgn(IntPtr destination, IntPtr first, IntPtr second, int mode);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr objectHandle);
@@ -205,6 +206,7 @@ internal static class WindowTracker
         Task<Layout> pending = null;
         long nextScan = 0;
         var clock = Stopwatch.StartNew();
+        long nextRaise = 0;
         string last = null;
         while (true)
         {
@@ -228,6 +230,13 @@ internal static class WindowTracker
             if (target != null && IsWindowVisible(active) && !IsIconic(active) &&
                 DwmGetWindowAttribute(active, 9, out box, Marshal.SizeOf(typeof(Rect))) == 0)
             {
+                if (overlay != IntPtr.Zero && IsWindowVisible(overlay) && clock.ElapsedMilliseconds >= nextRaise)
+                {
+                    // Electron can drop TOPMOST when showing a non-activating transparent window.
+                    // Raise only while its Codex window is in use. Leave keyboard focus in Codex.
+                    SetWindowPos(overlay, new IntPtr(-1), 0, 0, 0, 0, 0x0013); // NOSIZE | NOMOVE | NOACTIVATE
+                    nextRaise = clock.ElapsedMilliseconds + 250;
+                }
                 int width = box.Right - box.Left, height = box.Bottom - box.Top;
                 if (pending == null && clock.ElapsedMilliseconds >= nextScan)
                 {
