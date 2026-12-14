@@ -1,6 +1,6 @@
 # General Usage Visualizer
 
-**[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)**
+**[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)** · **[下载 Windows 预览版 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
 
 适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
 
@@ -16,7 +16,7 @@ agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切
 
 ### Windows
 
-从 [GitHub 发布页](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases) 下载 Windows x64 ZIP。
+直接下载 [General-Usage-Visualizer-v0.1.26-Windows-x64.zip](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)（也可在 [GitHub 发布页](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases) 查看）。
 
 需要 64 位 Windows 10（1809 或更新版本）或 Windows 11，以及 Microsoft Store 安装的 Codex 或 ChatGPT 桌面客户端。打开 Codex，解压 Windows ZIP，双击 `General Usage Visualizer.exe`。宠物跟随前台的 Codex 窗口。Windows 通知区域的猫爪图标可以切换布偶猫和西高地、查看额度或打开使用引导。
 
@@ -46,17 +46,3 @@ open "build/General Usage Visualizer.app"
 ## 首次使用
 
 新安装默认关闭会话追逐。需要实时追逐时，在「猫爪图标 → 使用引导与权限…」中勾选并保存。关闭后仍可查询基础额度。
-
-如果升级后系统设置已开启辅助功能，但组件仍显示未授权，请先退出组件。在「系统设置 → 隐私与安全性 → 辅助功能」移除旧条目，再添加并启用新版应用。可从猫爪菜单的「打开组件状态」查看当前授权和定位结果。
-
-## 可选的前端定位
-
-此功能适用于 macOS，默认关闭。启用前请阅读[安全说明](SECURITY.md)。
-
-1. 普通启动 Codex 时，组件使用 macOS 辅助功能定位。
-2. 如需精准定位，保存工作并完全退出 Codex，再选择「猫爪图标 → 以私有管道启动 Codex…」。组件无需开放 TCP 调试端口。
-3. 退出 Codex 即关闭管道。如果旧版启用过调试端口，升级前请完全退出 Codex。
-
-## 许可与素材
-
-代码采用 [MIT 许可证](LICENSE)。布偶猫和西高地图片由作者使用 ChatGPT 原创生成，可随项目及编译后的应用分发。详见[素材授权说明](assets/README.md)。
