@@ -1,6 +1,6 @@
 # General Usage Visualizer
 
-**[下载 macOS 应用 · v0.1.25](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.25/General-Usage-Visualizer-v0.1.25-macOS-arm64.zip)**
+**[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)**
 
 适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
 
@@ -46,6 +46,8 @@ open "build/General Usage Visualizer.app"
 ## 首次使用
 
 新安装默认关闭会话追逐。需要实时追逐时，在「猫爪图标 → 使用引导与权限…」中勾选并保存。关闭后仍可查询基础额度。
+
+如果升级后系统设置已开启辅助功能，但组件仍显示未授权，请先退出组件。在「系统设置 → 隐私与安全性 → 辅助功能」移除旧条目，再添加并启用新版应用。可从猫爪菜单的「打开组件状态」查看当前授权和定位结果。
 
 ## 可选的前端定位
 
