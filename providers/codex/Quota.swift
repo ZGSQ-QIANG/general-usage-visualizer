@@ -168,7 +168,7 @@ final class QuotaMonitor {
         }
         pendingSince = Date().timeIntervalSince1970
         send(["id": 1, "method": "initialize", "params": ["clientInfo": [
-            "name": "general-usage-visualizer", "title": "General Usage Visualizer", "version": "0.1.0"
+            "name": "general-usage-visualizer", "title": "Codex Usage Visualizer", "version": "0.1.0"
         ]]])
     }
 
@@ -200,6 +200,7 @@ final class QuotaMonitor {
     }
 
     private func receive(_ data: Data) {
+        guard data.count <= 4_194_304 - buffer.count else { disconnect(); return }
         buffer.append(data)
         while let end = buffer.firstIndex(of: 10) {
             let line = Data(buffer[..<end])
@@ -253,6 +254,7 @@ private final class SessionQuotaReader {
         var modification: Date
         var size: UInt64
         var running: Bool
+        var skipping: Bool
     }
 
     private var sessions: [URL: SessionState] = [:]
@@ -283,6 +285,7 @@ private final class SessionQuotaReader {
         var newest: ([String: Any], TimeInterval)?
         var liveFiles = Set<URL>()
         for directory in Set(directories) {
+            guard directory.resolvingSymlinksInPath().path == directory.standardizedFileURL.path else { continue }
             for file in (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))) ?? [] {
                 guard file.pathExtension == "jsonl",
                       let info = try? file.resourceValues(forKeys: keys),
@@ -290,40 +293,73 @@ private final class SessionQuotaReader {
                       now.timeIntervalSince(modified) < 3600 else { continue }
                 liveFiles.insert(file)
                 let previous = sessions[file]
-                guard previous?.modification != modified,
-                      let handle = try? FileHandle(forReadingFrom: file) else { continue }
+                guard previous?.modification != modified else { continue }
+                let fd = open(file.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+                guard fd >= 0 else { continue }
+                let handle = FileHandle(fileDescriptor:fd, closeOnDealloc:true)
+                var metadata = stat()
+                guard fstat(fd, &metadata) == 0, metadata.st_uid == getuid(),
+                      metadata.st_mode & S_IFMT == S_IFREG, metadata.st_nlink == 1 else {
+                    try? handle.close()
+                    continue
+                }
                 defer { try? handle.close() }
                 guard let size = try? handle.seekToEnd() else { continue }
 
-                // Resume at the last newline so a partial append can be read after the writer finishes.
-                let offset: UInt64
-                if let previous, previous.size <= size {
-                    offset = previous.size
-                } else {
-                    offset = size > 2_097_152 ? size - 2_097_152 : 0
+                // Never discard a known turn when compaction or media adds a large record.
+                let limit: UInt64 = 2_097_152
+                let prior = previous.flatMap { $0.size <= size ? $0 : nil }
+                var offset = prior?.size ?? (size > limit ? size - limit : 0)
+                var running = prior?.running ?? false
+                var skipping = prior?.skipping ?? false
+                // Limit work per poll. Resume unread chunks even if mtime stays unchanged.
+                var pending = false
+                for _ in 0..<8 where offset < size {
+                    guard (try? handle.seek(toOffset:offset)) != nil,
+                          let data = try? handle.read(upToCount:Int(min(limit,size-offset))),
+                          !data.isEmpty else { pending = true; break }
+                    if skipping {
+                        if let newline = data.firstIndex(of:10) {
+                            offset += UInt64(newline + 1)
+                            skipping = false
+                        } else { offset += UInt64(data.count) }
+                        pending = offset < size
+                        continue
+                    }
+                    guard let newline = data.lastIndex(of:10) else {
+                        // Retry partial lines on append. Skip oversized payloads until their newline.
+                        if UInt64(data.count) == limit {
+                            skipping = true
+                            offset += limit
+                            pending = offset < size
+                            continue
+                        }
+                        pending = false
+                        break
+                    }
+                    let committedEnd = newline + 1
+                    offset += UInt64(committedEnd)
+                    pending = offset < size
+                    for line in data.prefix(committedEnd).split(separator: 10).reversed() {
+                        guard line.range(of: Self.quotaMarker) != nil,
+                              let event = Self.event(line), event.payload["type"] as? String == "token_count",
+                              let limits = event.payload["rate_limits"] as? [String: Any],
+                              let date = iso.date(from: event.timestamp) ?? basicISO.date(from: event.timestamp) else { continue }
+                        let t = date.timeIntervalSince1970
+                        if t > (newest?.1 ?? 0) { newest = (limits, t) }
+                        break
+                    }
+                    for line in data.prefix(committedEnd).split(separator: 10).reversed() {
+                        guard Self.lifecycleMarkers.contains(where: { line.range(of: $0) != nil }),
+                              let event = Self.event(line),
+                              let kind = event.payload["type"] as? String,
+                              Self.lifecycleKinds.contains(kind) else { continue }
+                        running = kind == "task_started"
+                        break
+                    }
                 }
-                guard (try? handle.seek(toOffset: offset)) != nil,
-                      let data = try? handle.readToEnd() else { continue }
-                let committedEnd = data.lastIndex(of: 10).map { data.distance(from: data.startIndex, to: $0) + 1 } ?? 0
-                var running = offset == previous?.size ? previous?.running ?? false : false
-                for line in data.prefix(committedEnd).split(separator: 10).reversed() {
-                    guard line.range(of: Self.quotaMarker) != nil,
-                          let event = Self.event(line), event.payload["type"] as? String == "token_count",
-                          let limits = event.payload["rate_limits"] as? [String: Any],
-                          let date = iso.date(from: event.timestamp) ?? basicISO.date(from: event.timestamp) else { continue }
-                    let t = date.timeIntervalSince1970
-                    if t > (newest?.1 ?? 0) { newest = (limits, t) }
-                    break
-                }
-                for line in data.prefix(committedEnd).split(separator: 10).reversed() {
-                    guard Self.lifecycleMarkers.contains(where: { line.range(of: $0) != nil }),
-                          let event = Self.event(line),
-                          let kind = event.payload["type"] as? String,
-                          Self.lifecycleKinds.contains(kind) else { continue }
-                    running = kind == "task_started"
-                    break
-                }
-                sessions[file] = SessionState(modification: modified, size: offset + UInt64(committedEnd), running: running)
+                sessions[file] = SessionState(modification: pending ? .distantPast : modified,
+                                              size:offset, running:running, skipping:skipping)
             }
         }
         sessions = sessions.filter { liveFiles.contains($0.key) }
