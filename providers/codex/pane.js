@@ -1,4 +1,5 @@
 (() => {
+  if (location.protocol !== 'app:' || location.host !== '-') return null;
   if (document.hidden) return null;
   const rect = e => e.getBoundingClientRect();
   const editors = [...document.querySelectorAll('textarea,[contenteditable="true"]')]

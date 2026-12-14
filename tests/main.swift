@@ -1,26 +1,9 @@
 import Foundation
-for invalid in ["", " ", "0", "1023", "65536", "-1", "a", "12.4", "localhost:9222"] {
-    precondition(FrontendSettings(invalid) == nil)
+precondition(Trust.page("app://-/index.html"))
+for url in ["file:///tmp/index.html","https://example.com","app://fs/path","app://-@other/","app://-:9000"] {
+    precondition(!Trust.page(url))
 }
-for port in [1024, 9123, 32123, 65535] {
-    let config = FrontendSettings(" \(port) ")!
-    precondition(config.discovery.absoluteString == "http://127.0.0.1:\(port)/json/list")
-    precondition(FrontendSettings.arguments.contains("--remote-debugging-port=0"))
-    let listener = "p12\nn127.0.0.1:\(port)\n"
-    let fixed = "Codex --remote-debugging-port=\(port)"
-    let dynamic = "Codex --remote-debugging-port=0"
-    precondition(FrontendSettings.resolve(command:fixed, activePort:nil, listeners:listener)?.port == port)
-    precondition(FrontendSettings.resolve(command:dynamic, activePort:String(port), listeners:listener)?.port == port)
-    precondition(FrontendSettings.resolve(command:dynamic, activePort:"8888", listeners:listener) == nil)
-    precondition(FrontendSettings.resolve(command:"Codex", activePort:String(port), listeners:listener) == nil)
-    precondition(FrontendSettings.resolve(command:fixed, activePort:nil, listeners:"n*:\(port)") == nil)
-    precondition(config.accepts(URL(string:"ws://127.0.0.1:\(port)/devtools/page/abc")!))
-    for wrong in ["ws://127.0.0.1:8888/devtools/page/a","ws://example.org:\(port)/devtools/page/a","ws://127.0.0.1:\(port)/other"] {
-        precondition(!config.accepts(URL(string:wrong)!))
-    }
-}
-print("Port validation, discovery, launcher and WebSocket checks passed")
-
+precondition(!Trust.host(URL(fileURLWithPath:"/bin/ls")))
 let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 defer { try? FileManager.default.removeItem(at: temp) }
 precondition(setenv("CODEX_HOME", temp.path, 1) == 0)
@@ -47,7 +30,23 @@ for enabled in [false,true] {
     RunLoop.main.run(until:Date().addingTimeInterval(1.1))
     precondition(active == enabled)
     if enabled {
+        func appendLargeRecord() throws {
+            let h = try FileHandle(forWritingTo:file)
+            defer { try? h.close() }
+            try h.seekToEnd()
+            try h.write(contentsOf:Data(("{\"type\":\"compacted\",\"payload\":\"" + String(repeating:"x",count:8866596) + "\"}\n").utf8))
+        }
+        try appendLargeRecord()
+        RunLoop.main.run(until:Date().addingTimeInterval(2))
+        guard active else { print("FAIL: premature stop after large record"); exit(1) }
         try event("task_complete")
+        RunLoop.main.run(until:Date().addingTimeInterval(1.1))
+        precondition(!active)
+        try event("task_started")
+        try appendLargeRecord()
+        RunLoop.main.run(until:Date().addingTimeInterval(2))
+        precondition(active)
+        try event("turn_aborted")
         RunLoop.main.run(until:Date().addingTimeInterval(1.1))
         precondition(!active)
     }

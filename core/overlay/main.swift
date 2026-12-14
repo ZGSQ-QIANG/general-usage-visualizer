@@ -102,51 +102,51 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.removeObject(forKey:"codexFrontendPort")
         installMenu()
         guard let resources = Bundle.main.resourceURL else { return }
         web.loadFileURL(resources.appendingPathComponent("overlay.html"), allowingReadAccessTo: resources)
-        if demo {
+        if !demo && UserDefaults.standard.object(forKey:SetupGuide.sessionKey) == nil {
+            showGuide()
+        }
+        startMonitor()
+        startFrames()
+    }
+
+    private func startMonitor() {
+        monitor?.onChange = nil
+        monitor?.stop()
+        monitor = nil
+        snapshot.active = false
+        if !demo, let executable = Self.codexBinary() {
+            let monitor = QuotaMonitor(executable: executable, sessionsEnabled: UserDefaults.standard.bool(forKey:SetupGuide.sessionKey))
+            monitor.onChange = { [weak self] snapshot in
+                self?.snapshot = snapshot
+                self?.publish()
+            }
+            monitor.start()
+            self.monitor = monitor
+        } else if demo {
             updateDemo()
         } else {
-            if !SetupGuide.completed { showGuide() }
-            if monitor == nil { startQuotaMonitor() }
+            sourceItem?.title = "Codex 或内置 CLI 缺失或验签失败"
         }
+    }
+
+    @objc private func showGuide() {
+        guard let choice = SetupGuide.present() else { return }
+        let changed = SetupGuide.sessions != choice.sessions
+        UserDefaults.standard.set(choice.sessions, forKey:SetupGuide.sessionKey)
+        if changed && monitor != nil { startMonitor(); publish() }
+        if choice.promptAccessibility { promptAccessibility() }
+    }
+
+    private func startFrames() {
         let frameTimer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             self?.positionPanel()
         }
         RunLoop.main.add(frameTimer, forMode: .common)
         timer = frameTimer
 
-    }
-
-    private func startQuotaMonitor() {
-        monitor?.onChange = nil
-        monitor?.stop()
-        monitor = nil
-        snapshot.active = false
-        publish()
-        guard let executable = Self.codexBinary() else {
-            sourceItem?.title = "找不到 Codex 命令行程序"
-            return
-        }
-        let next = QuotaMonitor(executable: executable, sessionsEnabled: SetupGuide.sessions)
-        next.onChange = { [weak self] snapshot in
-            self?.snapshot = snapshot
-            self?.publish()
-        }
-        monitor = next
-        next.start()
-    }
-
-    @objc private func showGuide() {
-        guard let choice = SetupGuide.present(current:FrontendSettings.allowed) else { return }
-        let changed = SetupGuide.sessions != choice.sessions
-        UserDefaults.standard.set(choice.sessions, forKey:SetupGuide.sessionKey)
-        UserDefaults.standard.set(choice.frontend, forKey:FrontendSettings.key)
-        resetFrontend()
-        if changed && monitor != nil { startQuotaMonitor() }
-        if choice.promptAccessibility { promptAccessibility() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -165,7 +165,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         window.isReleasedWhenClosed = false
         window.title = "Codex 额度组件"
         let message = NSTextField(wrappingLabelWithString: trusted
-            ? "组件已启动。在菜单栏「猫爪图标 → 使用引导与权限」可设置实时追逐和前端定位。"
+            ? "组件已启动。切回 Codex 窗口即可看到宠物。菜单栏的猫爪图标可以切换宠物和数字显示。"
             : "组件已启动。授权辅助功能后，组件可以识别 Codex 的右侧栏边界和旧额度条。")
         message.frame = CGRect(x: 22, y: 71, width: 341, height: 57)
         let close = NSButton(title: "关闭", target: window, action: #selector(NSWindow.performClose(_:)))
@@ -201,16 +201,22 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         publish()
     }
 
+    private func isOverlay(_ url:URL?) -> Bool {
+        guard let url, url.isFileURL, let resource = Bundle.main.url(forResource:"overlay", withExtension:"html") else { return false }
+        return url.standardizedFileURL == resource.standardizedFileURL
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
+        decisionHandler(isOverlay(action.request.url) ? .allow : .cancel)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame else { return }
+        guard message.frameInfo.isMainFrame, isOverlay(message.frameInfo.request.url), isOverlay(web.url) else { return }
         if message.name == "hitRegions", let regions = message.body as? [[Double]] {
+            guard regions.count <= 5 else { return }
             hitRegions = regions.compactMap {
-                guard $0.count == 4, $0.allSatisfy(\.isFinite) else { return nil }
+                guard $0.count == 4, $0.allSatisfy(\.isFinite), $0[2] > 0, $0[2] <= 320, $0[3] > 0, $0[3] <= 256 else { return nil }
                 return NSRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3])
             }
         } else if message.name == "popoverOpen", let open = message.body as? Bool {
@@ -220,6 +226,8 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         } else if message.name == "restartCompanion" {
             restartCompanion()
         } else if message.name == "preferenceChanged", let pair = message.body as? [String], pair.count == 2 {
+            let allowed = ["skin":["cat","dog"], "period":["short","week"], "percentStyle":["remaining","used","both"], "timeStyle":["countdown","deadline","both"]]
+            guard allowed[pair[0]]?.contains(pair[1]) == true else { return }
             UserDefaults.standard.set(pair[1], forKey: pair[0])
             if pair[0] == "period" { updatePaw() }
             if pair[0] == "quotaRail" { nextTitleBarCheck = 0 }
@@ -238,7 +246,6 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             target = focusedCodexWindow()
         }
         guard let target, target.width >= 350 else {
-            if frontendPID != nil { resetFrontend() }
             if panel.isVisible { panel.orderOut(nil) }
             panel.ignoresMouseEvents = true
             return
@@ -335,6 +342,14 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         return CGRect(origin: point, size: size)
     }
 
+    private var approvedHost: NSRunningApplication?
+    private func trustedHost(_ app:NSRunningApplication) -> Bool {
+        if let known = approvedHost, !known.isTerminated, known == app { return true }
+        guard let url = app.bundleURL, Trust.host(url) else { return false }
+        approvedHost = app
+        return true
+    }
+
     private func focusedCodexWindow() -> NSRect? {
         guard let desktopTop = NSScreen.screens.first?.frame.maxY else { return nil }
         guard AXIsProcessTrusted() else { return fallbackCodexWindow(desktopTop: desktopTop) }
@@ -344,7 +359,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             nextWindowLookup = now + 0.2
             let codex = front?.bundleIdentifier == "com.openai.codex"
                 ? front : NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.codex").first
-            if let codex {
+            if let codex, trustedHost(codex) {
                 if trackedPID != codex.processIdentifier {
                     trackedPID = codex.processIdentifier
                     trackedApp = AXUIElementCreateApplication(codex.processIdentifier)
@@ -386,7 +401,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         guard now >= nextFallbackCheck else { return fallbackFrame }
         nextFallbackCheck = now + 0.12
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.codex")
-        let pids = Set(apps.map(\.processIdentifier))
+        let pids = Set(apps.filter { trustedHost($0) }.map(\.processIdentifier))
         let front = NSWorkspace.shared.frontmostApplication
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0) as? [[String: Any]] ?? []
         let candidates = windows.compactMap { row -> (pid_t, Int, CGRect)? in
@@ -437,65 +452,28 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         }
     }
 
-    private var frontend: Frontend?
-    private var frontendPID: pid_t?
-    private var nextDiscovery = 0.0
-    private var generation = 0
-    private func resetFrontend() {
-        generation += 1
-        frontend?.stop()
-        frontend = nil
-        frontendPID = nil
-        nextDiscovery = 0
-        frontendItem?.title = FrontendSettings.allowed ? "等待 Codex" : "前端精准定位已关闭"
-    }
-
-    private func discoverFrontend(now: Double) {
-        guard FrontendSettings.allowed, let pid = trackedPID else { return }
-        if frontendPID != pid {
-            resetFrontend()
-            frontendPID = pid
-        }
-        guard frontend == nil, now >= nextDiscovery else { return }
-        nextDiscovery = now + 8
-        let token = generation
-        DispatchQueue.global(qos:.utility).async { [weak self] in
-            let settings = PortDiscovery.find(pid:pid)
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.generation == token, self.trackedPID == pid,
-                      FrontendSettings.allowed,
-                      NSRunningApplication(processIdentifier:pid)?.bundleIdentifier == "com.openai.codex" else { return }
-                self.frontend = settings.map(Frontend.init)
-                self.nextDiscovery = ProcessInfo.processInfo.systemUptime + 4
-            }
-        }
-    }
+    private let frontend = Frontend()
     private var frontendItem: NSMenuItem?
     private var freeSpace = -1
     private var titleEdge = -1
     @objc private func startFrontend() {
         let alert = NSAlert()
-        guard FrontendSettings.allowed else {
-            showGuide()
-            return
-        }
         let id = "com.openai.codex"
         guard NSRunningApplication.runningApplications(withBundleIdentifier:id).isEmpty else {
             alert.messageText = "请先保存工作并退出 Codex，再点此项启动。"
             alert.runModal()
             return
         }
-        alert.messageText = "启用 Codex 前端定位？"
-        alert.informativeText = "本次启动由系统自动分配本机调试端口。其他本机程序也可能通过该端口读取或控制 Codex。退出后从原图标启动即可关闭。"
-        alert.addButton(withTitle:"启动")
-        alert.addButton(withTitle:"取消")
-        guard alert.runModal() == .alertFirstButtonReturn,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier:id) else { return }
-        let config = NSWorkspace.OpenConfiguration()
-        config.arguments = FrontendSettings.arguments
-        NSWorkspace.shared.openApplication(at:url,configuration:config) { _,error in
-            if let error { DispatchQueue.main.async { NSAlert(error:error).runModal() } }
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier:id),
+              Trust.host(app), let executable = Bundle(url:app)?.executableURL else {
+            alert.messageText = "找不到 Codex 或签名验证失败"
+            alert.runModal()
+            return
         }
+        do {
+            try frontend.launch(executable)
+            frontendItem?.title = frontend.status
+        } catch { NSAlert(error:error).runModal() }
     }
 
     private func conversationLane(in target: CGRect) -> (left: CGFloat, right: CGFloat)? {
@@ -508,8 +486,7 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
            f.height >= 120, f.width < 44, f.minX >= target.minX, f.maxX <= target.maxX - 270 {
             navEdge = ceil(f.maxX - target.minX)
         }
-        discoverFrontend(now:now)
-        let geometry = frontend?.read(windowBounds,now:now)
+        let geometry = frontend.read(windowBounds,now:now,owner:trackedPID)
         let free = geometry.map { Int($0[6]) } ?? -1
         let edge = geometry.map { Int(ceil($0[7])) } ?? -1
         if free != freeSpace || edge != titleEdge {
@@ -518,10 +495,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             web.evaluateJavaScript("window.titleFree = \(free); window.titleEdge = \(edge)",completionHandler:nil)
         }
         if let g = geometry {
-            frontendItem?.title = "前端定位已连接"
+            frontendItem?.title = "私有管道已连接 · 对话区 \(Int(g[5]-g[4])) pt"
             return (max(navEdge ?? 0, ceil(g[4])), floor(g[5]))
         }
-        frontendItem?.title = !FrontendSettings.allowed ? "前端精准定位已关闭" : (frontend == nil ? "未检测到端口 · 可用精准定位模式启动" : "正在连接前端")
+        frontendItem?.title = frontend.status
         guard AXIsProcessTrusted(), let window = trackedWindow else { return nil }
         let left = navEdge ?? 0
         if !layoutScanInFlight && now >= nextLayoutScan {
@@ -704,8 +681,10 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         let source = menu.addItem(withTitle: "等待 Codex 额度", action: nil, keyEquivalent: "")
         sourceItem = source
         if !demo {
-            menu.addItem(withTitle:"使用引导与权限…", action:#selector(showGuide), keyEquivalent:"").target = self
+            menu.addItem(withTitle:"使用引导与权限…",action:#selector(showGuide),keyEquivalent:"").target = self
         }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        menu.addItem(withTitle: "General Usage Visualizer · " + version, action: nil, keyEquivalent: "")
         menu.addItem(.separator())
         addPreference(menu, "布偶猫", key: "skin", value: "cat")
         addPreference(menu, "西高地", key: "skin", value: "dog")
@@ -718,8 +697,9 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         addPreference(placement, "显示伴侣额度条", key: "quotaRail", value: "native")
         addPreference(placement, "自动识别", key: "quotaRail", value: "auto")
         menu.addItem(withTitle: "标题栏额度", action: nil, keyEquivalent: "").submenu = placement
-        frontendItem = menu.addItem(withTitle:FrontendSettings.allowed ? "等待 Codex" : "前端精准定位已关闭",action:nil,keyEquivalent:"")
-        menu.addItem(withTitle:"以精准定位模式启动 Codex…",action:#selector(startFrontend),keyEquivalent:"").target = self
+        frontendItem = menu.addItem(withTitle:frontend.status,action:nil,keyEquivalent:"")
+        frontend.onStatus = { [weak self] text in self?.frontendItem?.title = text }
+        menu.addItem(withTitle:"以私有管道启动 Codex…",action:#selector(startFrontend),keyEquivalent:"").target = self
         let percent = NSMenu()
         addPreference(percent, "剩余百分比", key: "percentStyle", value: "remaining")
         addPreference(percent, "已用百分比", key: "percentStyle", value: "used")
@@ -748,6 +728,17 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
 
     @objc private func restartCompanion() {
         guard !restartInProgress else { return }
+        if let stream = frontend.inheritedStream, let executable = Bundle.main.executableURL {
+            let replacement = Process()
+            replacement.executableURL = executable
+            replacement.arguments = ["--layout-stream"]
+            replacement.standardInput = stream
+            do {
+                try replacement.run()
+                NSApp.terminate(nil)
+            } catch { NSAlert(error:error).runModal() }
+            return
+        }
         restartInProgress = true
         web.evaluateJavaScript("window.showRestartState(true)", completionHandler: nil)
         let configuration = NSWorkspace.OpenConfiguration()
@@ -812,19 +803,16 @@ final class Companion: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     }
 
     private static func codexBinary() -> URL? {
-        let fm = FileManager.default
-        let env = ProcessInfo.processInfo.environment
-        var paths = [env["CODEX_BIN"]].compactMap { $0 }
-        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex") {
-            paths += ["Contents/Resources/codex", "Contents/Resources/codex-cli/bin/codex",
-                      "Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"]
-                .map { app.appendingPathComponent($0).path }
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.openai.codex"),
+              Trust.host(app) else { return nil }
+        let paths = ["Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex", "Contents/Resources/codex"]
+        for path in paths {
+            let url = app.appendingPathComponent(path).resolvingSymlinksInPath()
+            if url.path.hasPrefix(app.resolvingSymlinksInPath().path + "/"), Trust.valid(url, identifier:"codex") { return url }
         }
-        paths += (env["PATH"] ?? "").split(separator: ":").map { String($0) + "/codex" }
-        paths += ["/opt/homebrew/bin/codex", "/usr/local/bin/codex",
-                  fm.homeDirectoryForCurrentUser.appendingPathComponent(".npm-global/bin/codex").path]
-        return paths.first(where: fm.isExecutableFile(atPath:)).map { URL(fileURLWithPath: $0) }
+        return nil
     }
+
 }
 
 let app = NSApplication.shared
