@@ -159,6 +159,27 @@ function reportHitRegions() {
   }
 }
 
+let previousShape = '';
+function reportWindowShape(start, end, visible) {
+  const handler = window.webkit?.messageHandlers?.windowShape;
+  if (!handler) return;
+  const targets = [...quotaButtons, styleToggle];
+  if (visible) targets.push(pet, $('toy'));
+  if (!$('bubble').hidden) targets.push($('bubble'));
+  if (popOpen) targets.push(settingsPop);
+  const regions = targets.map(element => {
+    const rect = element.getBoundingClientRect();
+    const pad = element === settingsPop ? 9 : 3;
+    return rect.width > 0 && rect.height > 0 ? [Math.floor(rect.left - pad), Math.floor(rect.top - pad),
+      Math.ceil(rect.right + pad), Math.ceil(rect.bottom + pad)] : null;
+  }).filter(Boolean);
+  if (visible) regions.push([Math.floor(start - 5), ledge - 3, Math.ceil(end + 5), ledge + 9]);
+  const encoded = JSON.stringify(regions);
+  if (encoded === previousShape) return;
+  previousShape = encoded;
+  handler.postMessage(regions);
+}
+
 function frame(now) {
   const dt = Math.min(.05, Math.max(0, (now - previous) / 1000));
   previous = now;
@@ -170,17 +191,19 @@ function frame(now) {
   const safeStart = titleClearance + petWidth + gap + maxToy / 2;
   const safeEnd = laneRight - maxToy / 2;
   const center = rail.width > 0 ? (rail.left + rail.right) / 2 : width / 2;
-  const halfSpan = Math.min(center - safeStart, safeEnd - center);
+  let halfSpan = Math.min(center - safeStart, safeEnd - center);
+  const compact = window.allowCompactRunway === true && halfSpan < 20 && width >= 270;
+  if (compact) halfSpan = Math.min(center - petWidth - gap - maxToy / 2 - 4, width - center - 20);
   const start = center - halfSpan;
   const end = center + halfSpan;
   const rightClearance = Math.min(100, width * .24);
   const narrowTitle = rail.width > 0 && (rail.left < titleClearance ||
     rail.right > width - rightClearance ||
     (window.titleFree >= 0 && rail.width / 2 + 8 > window.titleFree));
-  const quotaRow = narrowTitle ? 'below' : 'title';
+  const quotaRow = compact ? 'compact' : narrowTitle ? 'below' : 'title';
   if (document.body.dataset.quotaRow !== quotaRow) document.body.dataset.quotaRow = quotaRow;
 
-  const dockLine = insetDock ? 48 : titleTop;
+  const dockLine = compact ? titleTop + 88 : insetDock ? 48 : titleTop;
   if (dockLine !== ledge) {
     ledge = dockLine;
     document.body.style.setProperty('--ledge', ledge + 'px');
@@ -247,6 +270,7 @@ function frame(now) {
     $('thread2').setAttribute('d', '');
   }
   reportHitRegions();
+  reportWindowShape(start, end, !hideTrack);
   requestAnimationFrame(frame);
 }
 

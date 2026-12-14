@@ -1,0 +1,16 @@
+{
+  "name": "general-usage-visualizer-windows",
+  "productName": "General Usage Visualizer",
+  "version": "0.1.26",
+  "description": "Animated Codex quota companion for Windows",
+  "private": true,
+  "scripts": {
+    "start": "node build.cjs --start",
+    "test": "node --test test/*.test.cjs",
+    "package": "node build.cjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0"
+  }
+}

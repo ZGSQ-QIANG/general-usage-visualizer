@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: transparent; user-select: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
-#track { position: absolute; inset: 0; width: 100%; height: 104px; pointer-events: none; }
+#track { position: absolute; inset: 0; width: 100%; height: max(104px, calc(var(--ledge, 47px) + 10px)); pointer-events: none; }
 #toy { position: absolute; top: calc(var(--ledge, 47px) - 16px); width: 16px; height: 16px; transform-origin: center bottom; pointer-events: none; }
 #dog-rope-knot { display: none; }
 body[data-skin="dog"] #dog-rope-knot { display: inline; }
@@ -60,6 +60,7 @@ body[data-quota-row="below"] #quotas {
   top: calc(var(--title-top, 0px) + 42px);
   height: 24px;
 }
+body[data-quota-row="compact"] #quotas { top: calc(var(--title-top, 0px) + 90px); height: 24px; }
 .quota-ring {
   display: inline-block; width: 14px; height: 14px; flex: none; border-radius: 50%;
   background: conic-gradient(var(--quota-tone, var(--rail-muted)) var(--quota-fill, 0%), var(--rail-line) 0);
@@ -73,6 +74,7 @@ body[data-quota-row="below"] #quotas {
   box-shadow: 0 6px 20px #0002; display: flex; flex-direction: column; gap: 6px; z-index: 10;
 }
 body[data-quota-row="below"] #settings-pop { top: calc(var(--title-top, 0px) + 68px); }
+body[data-quota-row="compact"] #settings-pop { top: calc(var(--title-top, 0px) + 116px); }
 #settings-pop[hidden] { display: none; }
 .pop-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
 .pop-row > span { width: 26px; flex-shrink: 0; color: var(--rail-muted); }

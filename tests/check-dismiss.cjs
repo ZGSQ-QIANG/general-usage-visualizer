@@ -82,6 +82,13 @@ vm.runInNewContext(['core/animation/motion.js',root+'overlay.js','core/settings/
   }
   window.innerWidth=320; window.titleEdge=230; advance(t+50);
   assert(pet.hidden);
+  window.allowCompactRunway=true;
+  window.innerWidth=557;
+  $('quotas').getBoundingClientRect=()=>({left:196,right:361,width:165});
+  advance(t+50);
+  assert(!pet.hidden);
+  assert.equal(ledge,88);
+  assert.equal(document.body.dataset.quotaRow,'compact');
 
 `,context);
 assert.equal(restartCalls,1);
