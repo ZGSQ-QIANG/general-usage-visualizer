@@ -16,6 +16,8 @@ agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切
 
 ### Windows
 
+从 [GitHub 发布页](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases) 下载 Windows x64 ZIP。
+
 需要 64 位 Windows 10（1809 或更新版本）或 Windows 11，以及 Microsoft Store 安装的 Codex 或 ChatGPT 桌面客户端。打开 Codex，解压 Windows ZIP，双击 `General Usage Visualizer.exe`。宠物跟随前台的 Codex 窗口。Windows 通知区域的猫爪图标可以切换布偶猫和西高地、查看额度或打开使用引导。
 
 从源码打包需要 Node.js 22.12 或更新版本。在仓库根目录运行：
@@ -47,7 +49,7 @@ open "build/General Usage Visualizer.app"
 
 ## 可选的前端定位
 
-默认关闭。启用前请阅读[安全说明](SECURITY.md)。
+此功能适用于 macOS，默认关闭。启用前请阅读[安全说明](SECURITY.md)。
 
 1. 普通启动 Codex 时，组件使用 macOS 辅助功能定位。
 2. 如需精准定位，保存工作并完全退出 Codex，再选择「猫爪图标 → 以私有管道启动 Codex…」。组件无需开放 TCP 调试端口。

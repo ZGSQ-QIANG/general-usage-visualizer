@@ -62,6 +62,13 @@ test('reads recent opted-in session events and resumes at incomplete lines', asy
   assert.deepEqual(await reader.scan(), { active: true, quota: undefined });
   await fs.appendFile(file, '\n' + event({ type: 'turn_aborted' }) + '\n');
   assert.deepEqual(await reader.scan(), { active: false, quota: { time: +now, raw: { primary: { used_percent: 42 } } } });
+  await fs.appendFile(file, event({ type: 'task_started' }) + '\n');
+  assert.deepEqual(await reader.scan(), { active: true, quota: undefined });
+  // Large media records can span multiple chunks and finish in a later write.
+  await fs.appendFile(file, 'x'.repeat(5 * 1024 * 1024));
+  assert.deepEqual(await reader.scan(), { active: true, quota: undefined });
+  await fs.appendFile(file, '\n' + event({ type: 'task_complete' }) + '\n');
+  assert.deepEqual(await reader.scan(), { active: false, quota: undefined });
 });
 
 test('persists preferences including session consent and rejects unknown values', async (t) => {

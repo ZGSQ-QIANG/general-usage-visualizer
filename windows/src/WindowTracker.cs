@@ -40,6 +40,8 @@ internal static class WindowTracker
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetPackagePathByFullName(string name, ref uint length, StringBuilder path);
     [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr process);
     [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
@@ -74,11 +76,18 @@ internal static class WindowTracker
 
     private static bool IsStoreBinary(string executable)
     {
-        string[] parts = executable.Split(Path.DirectorySeparatorChar);
-        return parts.Length >= 4 && parts[parts.Length - 4].Equals("WindowsApps", StringComparison.OrdinalIgnoreCase) &&
-            Regex.IsMatch(parts[parts.Length - 3], @"^OpenAI\.(Codex|ChatGPT)_\d+\.\d+\.\d+\.\d+_(x64|arm64|x86)__2p2nqsd0c76g0$", RegexOptions.IgnoreCase) &&
-            parts[parts.Length - 2].Equals("app", StringComparison.OrdinalIgnoreCase) &&
-            File.Exists(Path.Combine(Path.GetDirectoryName(executable), "resources", "app.asar"));
+        string application = Path.GetDirectoryName(executable);
+        string package = Path.GetDirectoryName(application);
+        string fullName = Path.GetFileName(package);
+        if (!string.Equals(Path.GetFileName(application), "app", StringComparison.OrdinalIgnoreCase) ||
+            !Regex.IsMatch(fullName ?? "", @"^OpenAI\.(Codex|ChatGPT)_\d+\.\d+\.\d+\.\d+_(x64|arm64|x86)__2p2nqsd0c76g0$", RegexOptions.IgnoreCase)) return false;
+        uint length = 0;
+        const int insufficientBuffer = 122;
+        if (GetPackagePathByFullName(fullName, ref length, null) != insufficientBuffer) return false;
+        var registeredPath = new StringBuilder((int)length);
+        return GetPackagePathByFullName(fullName, ref length, registeredPath) == 0 &&
+            package.Equals(registeredPath.ToString(), StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(application, "resources", "app.asar"));
     }
 
     private static Target Identify(IntPtr window)

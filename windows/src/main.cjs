@@ -139,7 +139,7 @@ async function showGuide() {
   const { response, checkboxChecked } = await dialog.showMessageBox({
     type: 'info', title: '设置额度和宠物追逐', message: 'Codex 额度组件',
     detail: '组件通过本机 Codex 查询额度，使用 Windows UI Automation 定位对话区。实时追逐只提取本机会话中的额度和任务事件，不保存或上传聊天正文。',
-    checkboxLabel: '读取本机会话事件，实时追逐', checkboxChecked: prefs.values.sessions ?? true,
+    checkboxLabel: '读取本机会话事件，实时追逐', checkboxChecked: prefs.values.sessions ?? false,
     buttons: ['保存设置', '取消'], cancelId: 1, defaultId: 0, noLink: true,
   });
   if (response === 0 && !quitting) {
@@ -277,7 +277,7 @@ app.setName('General Usage Visualizer');
 app.setAppUserModelId('local.general-usage-visualizer.community');
 if (isolated) app.setPath('userData', path.join(app.getPath('temp'), `general-usage-visualizer-${process.pid}`));
 if (isolated || app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => { if (!quitting) void showGuide(); });
+  app.on('second-instance', () => { if (!quitting && ready) void showGuide(); });
   app.on('before-quit', () => {
     quitting = true;
     clearTimeout(trackerRetry);

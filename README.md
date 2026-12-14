@@ -18,6 +18,8 @@ agent额度组件。当前支持 Codex。布偶猫和西高地随对话状态切
 
 ### Windows
 
+Download the Windows x64 ZIP from [GitHub Releases](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases).
+
 Use 64-bit Windows 10 (version 1809 or later) or Windows 11 and the OpenAI Codex or ChatGPT Microsoft Store desktop app. Open Codex, extract the Windows ZIP, and run `General Usage Visualizer.exe`. The paw icon in the notification area opens setup, switches between the Ragdoll and Westie, and shows the latest quota. The pet follows the foreground Codex window.
 
 To build the Windows ZIP from source, install Node.js 22.12 or newer and run this from the repository root in PowerShell:

@@ -1,7 +1,7 @@
 {
   "name": "general-usage-visualizer-windows",
   "productName": "General Usage Visualizer",
-  "version": "0.1.22",
+  "version": "0.1.26",
   "description": "Animated Codex quota companion for Windows",
   "private": true,
   "scripts": {
