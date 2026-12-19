@@ -1,6 +1,6 @@
 # General Usage Visualizer
 
-**[Download macOS app · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)** · **[Download Windows preview · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
+**[Download macOS app · v0.1.27](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.27/General-Usage-Visualizer-v0.1.27-macOS-arm64.zip)** · **[Download Windows preview · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
 
 - **macOS**: Requires Apple Silicon and macOS 13 or later. Unzip, drag the app to Applications, and open it.
 - **Windows**: Requires 64-bit Windows 10 (1809 or later) or Windows 11 (unsigned preview). Unzip and run `General Usage Visualizer.exe`.

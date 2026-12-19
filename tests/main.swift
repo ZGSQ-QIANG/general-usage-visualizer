@@ -11,7 +11,7 @@ let date = DateFormatter()
 date.calendar = Calendar(identifier:.gregorian)
 date.locale = Locale(identifier:"en_US_POSIX")
 date.dateFormat = "yyyy/MM/dd"
-let folder = temp.appendingPathComponent("sessions/" + date.string(from:Date()))
+let folder = temp.appendingPathComponent("sessions/" + date.string(from:Date().addingTimeInterval(-7 * 86400)))
 try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
 let file = folder.appendingPathComponent("test.jsonl")
 func event(_ kind: String) throws {
@@ -52,7 +52,7 @@ for enabled in [false,true] {
     }
     monitor.stop()
 }
-print("Session opt-out, start and completion checks passed")
+print("Resumed session, opt-out, large record and completion checks passed")
 
 import AppKit
 let sample = QuotaSnapshot(short: Quota(["usedPercent":25,"resetsAt":1800000000]),

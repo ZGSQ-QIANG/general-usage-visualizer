@@ -260,13 +260,9 @@ private final class SessionQuotaReader {
     private var sessions: [URL: SessionState] = [:]
     private let iso = ISO8601DateFormatter()
     private let basicISO = ISO8601DateFormatter()
-    private let day = DateFormatter()
 
     init() {
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        day.calendar = Calendar(identifier: .gregorian)
-        day.locale = Locale(identifier: "en_US_POSIX")
-        day.dateFormat = "yyyy/MM/dd"
     }
 
     static var directory: URL {
@@ -278,8 +274,18 @@ private final class SessionQuotaReader {
     func latest() -> (quota: ([String: Any], TimeInterval)?, active: Bool) {
         let root = Self.directory
         let now = Date()
-        let directories = [now, now.addingTimeInterval(-86400)].map {
-            root.appendingPathComponent(day.string(from: $0))
+        // Codex appends to the original rollout even when a conversation is
+        // resumed days later. Use the file's modification time for recency.
+        let directoryKeys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
+        var directories = [root]
+        for _ in 0..<3 {
+            directories = directories.flatMap { parent in
+                ((try? fm.contentsOfDirectory(at:parent,
+                    includingPropertiesForKeys:Array(directoryKeys), options:[.skipsHiddenFiles])) ?? []).filter { entry in
+                    guard let values = try? entry.resourceValues(forKeys:directoryKeys) else { return false }
+                    return values.isDirectory == true && values.isSymbolicLink != true
+                }
+            }
         }
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .isRegularFileKey]
         var newest: ([String: Any], TimeInterval)?

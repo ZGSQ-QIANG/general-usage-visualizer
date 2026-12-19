@@ -1,6 +1,6 @@
 # General Usage Visualizer
 
-**[下载 macOS 应用 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-macOS-arm64.zip)** · **[下载 Windows 预览版 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
+**[下载 macOS 应用 · v0.1.27](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.27/General-Usage-Visualizer-v0.1.27-macOS-arm64.zip)** · **[下载 Windows 预览版 · v0.1.26](https://github.com/ZGSQ-QIANG/general-usage-visualizer/releases/download/v0.1.26/General-Usage-Visualizer-v0.1.26-Windows-x64.zip)**
 
 - **macOS**：适用于 Apple 芯片和 macOS 13 或更新版本。解压后将 App 拖入「应用程序」，双击即可打开。
 - **Windows**：适用于 64 位 Windows 10（1809 及以上）或 Windows 11（未签名预览版）。解压后双击 `General Usage Visualizer.exe` 即可运行。
